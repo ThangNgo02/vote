@@ -1,7 +1,7 @@
 (function () {
   let D = null, sig = '', fwDone = [], barMode = 'points', q = '', shown = 60;
   const page$ = $('#page');
-  const AWARD = ['', 'Giải Nhất', 'Giải Nhì', 'Giải Ba', 'Giải Tư'];
+  const AWARD = new Proxy(['', 'Giải Nhất', 'Giải Nhì', 'Giải Ba', 'Giải Tư'], { get: (t, k) => (k in t ? t[k] : /^\d+$/.test(k) ? 'Hạng ' + k : t[k]) });
   const SHADE = ['#1d4fd8', '#2f6bff', '#5b91ff', '#8fb6ff'];
 
   /* ---------- đăng nhập PIN ---------- */
@@ -11,7 +11,7 @@
   }
   $('#gateForm').onsubmit = e => { e.preventDefault(); sessionStorage.yep_pin = $('#pin').value.trim(); boot(); };
   const load = async () => { D = await api('/api/admin/summary'); };
-  const signature = () => [D.totalVotes, D.published, D.settings.totalEmployees, D.acts.map(a => a.id + a.points + a.title + a.dept).join()].join('|');
+  const signature = () => [D.totalVotes, D.published, D.settings.totalEmployees, D.acts.map(a => a.id + a.points + a.title + a.dept + (a.img || '').length).join(), (D.actsOrder || []).join()].join('|');
 
   async function tick() {
     const prev = D.totalVotes;
@@ -133,7 +133,7 @@
     <div class="card" style="margin-top:16px"><h3>Nhân viên đã bình chọn (${fmt(rows.length)})</h3>
       <div class="srch"><input class="t" id="q" placeholder="Tìm theo tên / chức vụ…" value="${esc(q)}"></div>
       <table><thead><tr><th>#</th><th>Họ tên</th><th>Chức vụ</th><th>Thời gian</th>${D.acts.map(a => `<th title="${esc(a.title)}">${esc(a.title.length > 12 ? a.title.slice(0, 11) + '…' : a.title)}</th>`).join('')}<th></th></tr></thead><tbody>
-      ${rows.slice(0, shown).map((v, i) => `<tr><td class="rk">${rows.length - i}</td><td><b>${esc(v.name)}</b></td><td>${esc(v.position)}</td><td>${time(v.ts)}</td>${D.acts.map(a => `<td><span class="stars" title="${v.stars[a.id]} sao">${'★'.repeat(v.stars[a.id])}<i>${'★'.repeat(4 - v.stars[a.id])}</i></span></td>`).join('')}<td><button class="btn red" data-del="${v.id}" style="padding:5px 9px">Xoá</button></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#8a97b8;padding:30px">Chưa có phiếu bình chọn nào</td></tr>'}</tbody></table>
+      ${rows.slice(0, shown).map((v, i) => `<tr><td class="rk">${rows.length - i}</td><td><b>${esc(v.name)}</b></td><td>${esc(v.position)}</td><td>${time(v.ts)}</td>${D.acts.map(a => `<td><span class="stars" title="${v.stars[a.id]} sao">${'★'.repeat(v.stars[a.id] || 0)}<i>${'★'.repeat(4 - (v.stars[a.id] || 0))}</i></span></td>`).join('')}<td><button class="btn red" data-del="${v.id}" style="padding:5px 9px">Xoá</button></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#8a97b8;padding:30px">Chưa có phiếu bình chọn nào</td></tr>'}</tbody></table>
       ${rows.length > shown ? '<button class="btn" id="more" style="margin:14px auto 0;display:flex">Hiển thị thêm</button>' : ''}</div>`;
   };
   AFTER.scores = () => {
@@ -156,9 +156,50 @@
     try { const i = await api('/api/info'); const u = (location.hostname === 'localhost' ? i.urls[0] : location.origin) || location.origin; $('#lnk').innerHTML = `<span class="url">${esc(u)}/</span>`; } catch {}
   };
 
+  /* ---------- Quản lý tiết mục ---------- */
+  const actImg = f => new Promise((ok, no) => {
+    const r = new FileReader(); r.onerror = no;
+    r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => {
+      const k = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', .85)); }; im.src = r.result; };
+    r.readAsDataURL(f);
+  });
+  let actDraft = { title: '', dept: '', img: '' };
+  PAGES.acts = () => {
+    const locked = D.totalVotes > 0, ids = D.actsOrder || D.acts.map(a => a.id);
+    const list = ids.map(id => D.acts.find(a => a.id === id));
+    const ph = img => img ? `<img src="${esc(img)}" alt="">` : '<span>＋ Ảnh</span>';
+    return `<div class="card acts-mg"><h3>Quản lý tiết mục (${list.length})</h3>
+      <p class="hint">${locked ? '🔒 Đã có ' + fmt(D.totalVotes) + ' phiếu: chỉ sửa được tên, phòng ban, ảnh. Muốn thêm/xoá/đổi thứ tự hãy “Xoá toàn bộ phiếu” ở phần Cài đặt.' : 'Chưa có phiếu: có thể thêm, xoá, đổi thứ tự và sửa tiết mục.'}</p>
+      ${list.map((a, i) => `<div class="am" data-id="${a.id}"><label class="ph">${ph(a.img)}<input type="file" accept="image/*" hidden></label>
+        <div class="f"><input class="t" data-k="title" value="${esc(a.title)}" placeholder="Tên tiết mục"><input class="t" data-k="dept" value="${esc(a.dept)}" placeholder="Phòng ban"></div>
+        <div class="b"><button class="btn" data-up ${locked || !i ? 'disabled' : ''}>▲</button><button class="btn" data-dn ${locked || i === list.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="btn pri" data-save>Lưu</button><button class="btn red" data-rm ${locked || list.length <= 1 ? 'disabled' : ''}>Xoá</button></div></div>`).join('')}
+      <div class="am new ${locked ? 'off' : ''}"><label class="ph" id="nph">${ph(actDraft.img)}<input type="file" accept="image/*" hidden id="nimg" ${locked ? 'disabled' : ''}></label>
+        <div class="f"><input class="t" id="ntitle" value="${esc(actDraft.title)}" placeholder="Tên tiết mục mới" ${locked ? 'disabled' : ''}><input class="t" id="ndept" value="${esc(actDraft.dept)}" placeholder="Phòng ban" ${locked ? 'disabled' : ''}></div>
+        <div class="b"><button class="btn pri" id="nadd" ${locked ? 'disabled' : ''}>＋ Thêm tiết mục</button></div></div></div>`;
+  };
+  AFTER.acts = () => {
+    const act = async (path, body, msg) => { try { await api('/api/admin/acts' + path, { method: 'POST', body }); await load(); route(); msg && toast(msg); return true; } catch (e) { toast(e.message, 3600); return false; } };
+    $$('.acts-mg .am[data-id]').forEach(row => {
+      const id = row.dataset.id, val = k => $(`[data-k="${k}"]`, row).value;
+      const fi = $('input[type=file]', row);
+      fi.onchange = async () => { if (!fi.files[0]) return; try { const img = await actImg(fi.files[0]); await act('', { acts: [{ id, title: val('title'), dept: val('dept'), img }] }, '✔ Đã đổi ảnh'); } catch { toast('Không đọc được ảnh'); } };
+      $('[data-save]', row).onclick = () => act('', { acts: [{ id, title: val('title'), dept: val('dept') }] }, '✔ Đã lưu tiết mục');
+      $('[data-up]', row).onclick = () => act('/move', { id, dir: -1 });
+      $('[data-dn]', row).onclick = () => act('/move', { id, dir: 1 });
+      $('[data-rm]', row).onclick = () => { if (confirm('Xoá tiết mục “' + val('title') + '”?')) act('/delete', { id }, 'Đã xoá tiết mục'); };
+    });
+    const sync = () => { actDraft.title = $('#ntitle').value; actDraft.dept = $('#ndept').value; };
+    $('#ntitle').oninput = $('#ndept').oninput = sync;
+    $('#nimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { actDraft.img = await actImg(f); $('#nph').innerHTML = `<img src="${actDraft.img}" alt=""><input type="file" accept="image/*" hidden id="nimg">`; } catch { toast('Không đọc được ảnh'); } };
+    $('#nadd').onclick = async () => { sync(); if (!actDraft.title.trim()) { toast('Vui lòng nhập tên tiết mục'); return; } if (await act('/add', actDraft, '✔ Đã thêm tiết mục')) { actDraft = { title: '', dept: '', img: '' }; route(); } };
+  };
+
   /* ---------- gom 1 trang Dashboard ---------- */
-  PAGES.dashboard = () => PAGES.dash0() + '<h2 class="sec">Vinh danh &amp; công bố kết quả</h2>' + PAGES.results() + '<h2 class="sec">Tổng hợp điểm &amp; danh sách bình chọn</h2>' + PAGES.scores() + '<h2 class="sec">Cài đặt</h2>' + PAGES.settings();
-  AFTER.dashboard = () => { AFTER.dash0(); AFTER.results(); AFTER.scores(); AFTER.settings(); };
+  PAGES.dashboard = () => PAGES.dash0() + '<h2 class="sec">Vinh danh &amp; công bố kết quả</h2>' + PAGES.results() + '<h2 class="sec">Tổng hợp điểm &amp; danh sách bình chọn</h2>' + PAGES.scores() + '<h2 class="sec">Tiết mục</h2>' + PAGES.acts() + '<h2 class="sec">Cài đặt</h2>' + PAGES.settings();
+  AFTER.dashboard = () => { AFTER.dash0(); AFTER.results(); AFTER.scores(); AFTER.acts(); AFTER.settings(); };
 
   boot();
 })();

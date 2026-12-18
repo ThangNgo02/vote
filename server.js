@@ -107,7 +107,7 @@ async function api(req, res, url) {
     if (position.length < 1 || position.length > 60) return send(res, 400, { error: 'Vui lòng nhập chức vụ' });
     const ids = db.acts.map(a => a.id), r = b.stars || {};
     if (ids.some(id => !Number.isInteger(+r[id]) || +r[id] < 1 || +r[id] > MAXS))
-      return send(res, 400, { error: 'Cần chấm từ 1 đến 4 sao cho đủ 4 tiết mục' });
+      return send(res, 400, { error: `Cần chấm từ 1 đến 4 sao cho đủ ${ids.length} tiết mục` });
     const key = (name + '|' + position).toLowerCase();
     if (db.votes.some(v => (device && v.device === device) || (v.name + '|' + v.position).toLowerCase() === key))
       return send(res, 409, { error: 'Bạn đã bình chọn rồi, mỗi nhân viên chỉ được bình chọn một lần' });
@@ -120,7 +120,7 @@ async function api(req, res, url) {
   // ----- admin -----
   if (p.startsWith('/api/admin/')) {
     if (req.headers['x-admin-pin'] !== PIN && url.searchParams.get('pin') !== PIN) return send(res, 401, { error: 'Sai mã PIN' });
-    if (p === '/api/admin/summary') return send(res, 200, { ...stats(), votes: db.votes.slice().reverse() });
+    if (p === '/api/admin/summary') return send(res, 200, { ...stats(), actsOrder: db.acts.map(a => a.id), votes: db.votes.slice().reverse() });
     if (p === '/api/admin/acts' && m === 'POST') {
       const b = await readBody(req);
       for (const a of b.acts || []) {
@@ -128,6 +128,27 @@ async function api(req, res, url) {
         t.title = norm(a.title) || t.title; t.dept = norm(a.dept) || t.dept;
         if (typeof a.img === 'string') t.img = a.img.slice(0, 4e6);
       }
+      save(); return send(res, 200, { ok: true });
+    }
+    // thêm / xoá / đổi thứ tự: chỉ khi CHƯA có phiếu (tránh lệch dữ liệu)
+    if (p === '/api/admin/acts/add' && m === 'POST') {
+      if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – hãy xoá toàn bộ phiếu trước khi thêm tiết mục' });
+      const b = await readBody(req), title = norm(b.title);
+      if (!title) return send(res, 400, { error: 'Vui lòng nhập tên tiết mục' });
+      if (db.acts.length >= 20) return send(res, 400, { error: 'Tối đa 20 tiết mục' });
+      db.acts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), dept: norm(b.dept).slice(0, 80) || 'Phòng ban', img: typeof b.img === 'string' ? b.img.slice(0, 4e6) : '' });
+      save(); return send(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/acts/delete' && m === 'POST') {
+      if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – hãy xoá toàn bộ phiếu trước khi xoá tiết mục' });
+      const b = await readBody(req);
+      if (db.acts.length <= 1) return send(res, 400, { error: 'Phải còn ít nhất 1 tiết mục' });
+      db.acts = db.acts.filter(a => a.id !== b.id); save(); return send(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/acts/move' && m === 'POST') {
+      if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – không đổi thứ tự được' });
+      const b = await readBody(req), i = db.acts.findIndex(a => a.id === b.id), j = i + (b.dir < 0 ? -1 : 1);
+      if (i >= 0 && j >= 0 && j < db.acts.length) [db.acts[i], db.acts[j]] = [db.acts[j], db.acts[i]];
       save(); return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/settings' && m === 'POST') {

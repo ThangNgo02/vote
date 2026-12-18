@@ -52,7 +52,7 @@
     $('#name').classList.toggle('err', name.length < 2); $('#pos').classList.toggle('err', !pos);
     if (name.length < 2) { $('#name').focus(); toast('Vui lòng nhập họ và tên'); mBtn.set('wave', { for: 1500 }); return; }
     if (!pos) { $('#pos').focus(); toast('Vui lòng nhập chức vụ'); mBtn.set('wave', { for: 1500 }); return; }
-    if (Object.keys(stars).length < acts.length) { toast('Hãy chấm sao (1–4) cho cả 4 tiết mục'); mBtn.set('wave', { for: 1500 }); return; }
+    if (Object.keys(stars).length < acts.length) { toast('Hãy chấm sao (1–4) cho cả ' + acts.length + ' tiết mục'); mBtn.set('wave', { for: 1500 }); return; }
     const btn = $('#submit'); btn.classList.add('busy'); mBtn.set('confirm');
     try {
       await api('/api/vote', { method: 'POST', body: { name, position: pos, stars, device } });
