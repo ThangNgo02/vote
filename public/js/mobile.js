@@ -107,7 +107,10 @@
   }
 
   /* ---------- khởi động ---------- */
-  const prev = localStorage.yep_voted && JSON.parse(localStorage.yep_voted);
+  // phiếu đã lưu ở máy chỉ còn hiệu lực nếu server vẫn có phiếu của thiết bị này
+  // (admin xoá phiếu / xoá toàn bộ để bình chọn lại → máy được bình chọn mới)
+  let prev = localStorage.yep_voted && JSON.parse(localStorage.yep_voted);
+  if (prev) { try { if (!(await api('/api/mine?device=' + encodeURIComponent(device))).voted) { localStorage.removeItem('yep_voted'); prev = null; } } catch {} }
   if (cfg.published && (prev || new URLSearchParams(location.search).has('results'))) return results();
   if (prev) { thanks(prev.name, prev.stars); }
   else if (cfg.published) results();

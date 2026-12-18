@@ -232,3 +232,24 @@ body::before{background:
 .winner h3{font-size:16px}
 .winner .sc{font-size:22px;color:#ffd75e}
 .winner .sc small{font-size:13px;color:#e3efff}
+
+/* ===== sửa lỗi trên điện thoại thật (Chrome Android) ===== */
+html,body{max-width:100%;overflow-x:clip}
+body{min-height:100vh;min-height:100svh}
+.phone{min-height:100vh;min-height:100svh;width:100%}
+#fw{width:100vw;max-width:100%}
+.submit-bar{background:linear-gradient(180deg,transparent,rgba(15,63,166,.95) 45%)}
+#vote .ttl{max-width:62%}
+
+@media(max-width:380px){
+ .mh{width:124px;height:150px;right:-4px}
+ #vote .ttl h1{font-size:23px}
+ #vote .ttl{max-width:68%}
+ .act h3{font-size:14.5px}
+ .st{font-size:29px}
+ .act .stars{gap:3px}
+}
+
+/* chữ trên nút căn giữa hẳn */
+.cta{padding:0 12px;text-align:center;display:flex;align-items:center;justify-content:center}
+#others{margin-bottom:46px}

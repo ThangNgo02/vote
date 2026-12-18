@@ -94,6 +94,7 @@ async function api(req, res, url) {
       acts: db.acts.map(a => { const x = s.acts.find(y => y.id === a.id); return { ...a, points: x.points, avg: x.avg, votes: x.votes }; }),
     });
   }
+  if (p === '/api/mine' && m === 'GET') { const d = String(url.searchParams.get('device') || '').slice(0, 64); return send(res, 200, { voted: !!d && db.votes.some(x => x.device === d) }); }
   if (p === '/api/info') return send(res, 200, { urls: lanUrls(), port: PORT });
   if (p === '/api/results' && m === 'GET') {
     const s = stats();
