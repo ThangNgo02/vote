@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f2d58">
+<link rel="icon" href="img/favicon.png"><title>YEP 2026 – Bình chọn tiết mục</title>
+<link rel="stylesheet" href="css/common.css"><link rel="stylesheet" href="css/mobile.css">
+</head><body>
+<canvas id="fw"></canvas>
+<div class="phone">
+  <img class="brand" src="img/logo.png" alt="Care Solutions">
+  <!-- ========== MÀN BÌNH CHỌN ========== -->
+  <div id="vote" class="view">
+    <header class="top">
+      <div class="ttl"><h1>YEP 2026 -<br>VOTE TIẾT MỤC</h1><p>Chọn tiết mục yêu thích &amp; chấm điểm</p></div>
+      <svg class="deco fwk" viewBox="0 0 80 80" id="fwk"></svg><i class="star s1"></i><i class="star s2"></i><i class="star s3"></i>
+      <div class="mh" id="mHero"></div>
+    </header>
+    <section class="card info">
+      <h2 class="sec">THÔNG TIN NHÂN VIÊN</h2>
+      <label>Họ và tên<input id="name" autocomplete="name" placeholder="Nguyễn Văn A" maxlength="60"></label>
+      <label>Chức vụ<input id="pos" placeholder="Nhân viên Marketing" maxlength="60"></label>
+    </section>
+    <h2 class="sec bar">BÌNH CHỌN &amp; CHẤM ĐIỂM (1 - 4 SAO)</h2>
+    <p class="hint">Chạm vào sao để chấm điểm 1–4 cho từng tiết mục.<button id="clear" type="button">Chọn lại</button></p>
+    <div id="acts" class="acts"></div>
+    <div class="spacer"></div>
+    <div class="submit-bar"><button id="submit" class="cta"><span>GỬI KẾT QUẢ BÌNH CHỌN</span></button><div class="mb" id="mBtn"></div></div>
+  </div>
+
+  <!-- ========== CẢM ƠN ========== -->
+  <div id="thanks" class="view" hidden>
+    <header class="top c"><div class="ttl"><h1>YEP 2026</h1><p>ĐÃ GỬI BÌNH CHỌN</p></div></header>
+    <div class="big-m" id="mThanks"></div>
+    <section class="card tk">
+      <h3 id="tkName">Cảm ơn bạn!</h3>
+      <p>Bình chọn của bạn đã được ghi nhận. Kết quả sẽ được công bố trong đêm tiệc!</p>
+      <ol id="recap"></ol>
+    </section>
+    <p class="wait"><i></i> Đang chờ công bố kết quả…</p>
+  </div>
+
+  <!-- ========== KẾT QUẢ ========== -->
+  <div id="result" class="view" hidden>
+    <header class="top c"><div class="ttl"><h1 class="sm">YEP 2026 - KẾT QUẢ CHUNG CUỘC</h1></div></header>
+    <div class="trophy-hero">
+      <svg class="deco fwL" viewBox="0 0 80 80" id="fwL"></svg><svg class="deco fwR" viewBox="0 0 80 80" id="fwR"></svg>
+      <i class="sp" style="left:34px;top:96px;width:11px;height:11px"></i><i class="sp" style="left:84px;top:38px;width:8px;height:8px;animation-delay:.6s"></i>
+      <i class="sp" style="right:90px;top:30px;width:9px;height:9px;animation-delay:1.2s;background:#ffd978"></i><i class="sp" style="left:22px;top:150px;width:9px;height:9px;animation-delay:1.8s"></i>
+      <div id="medalBig"></div>
+      <h2 class="win-t">TIẾT MỤC ĐẠT GIẢI NHẤT</h2>
+      <div class="mt" id="mWin"></div>
+    </div>
+    <div id="winner" class="winner"></div>
+    <div id="others" class="others"></div>
+    <div class="spacer"></div>
+    <div class="submit-bar"><button class="cta" id="congrats"><span>CHÚC MỪNG CHIẾN THẮNG! 🎉</span></button><div class="mb" id="mRes"></div></div>
+  </div>
+</div>
+<script src="js/common.js"></script><script src="js/mascot.js"></script><script src="js/mobile.js"></script>
+</body></html>

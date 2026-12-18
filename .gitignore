@@ -1,0 +1,5 @@
+data.json
+screenshots/
+node_modules/
+*.log
+.claude/

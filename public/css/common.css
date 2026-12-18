@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap');
+:root{
+  --navy:#07143f; --navy2:#0c2161; --royal:#1f55e6; --sky:#3fa3ff; --gold:#f5c542; --gold2:#ffe28a;
+  --ink:#0f1f4d; --muted:#6b7a99; --line:#e3e9f5; --bg:#f1f5fc;
+  --font:'Be Vietnam Pro','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:var(--font);color:var(--ink)}
+button,input,select{font-family:inherit}
+.mascot{display:block;position:relative;overflow:visible}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#0b1a4e;color:#fff;padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,10,60,.4);border:1px solid rgba(120,160,255,.4);opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* huy chương */
+.medal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:15px;color:#fff;flex:none;box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.3)}
+.medal.m1{background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b319 60%,#b8760a);color:#6a4200}
+.medal.m2{background:radial-gradient(circle at 35% 30%,#fff,#bcc6da 60%,#7d889e);color:#3d4a66}
+.medal.m3{background:radial-gradient(circle at 35% 30%,#ffd9b0,#d98a4e 60%,#8a4a1f);color:#fff}
+.medal.m4{background:radial-gradient(circle at 35% 30%,#a9ccff,#3d7bff 60%,#1b43b8);color:#fff}
