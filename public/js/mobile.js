@@ -28,7 +28,7 @@
       const n = stars[a.id] || 0;
       return `<article class="act ${n ? 'has s' + n : ''}" data-id="${a.id}">
         <div class="ph"><img class="av" src="${avatar(a, i)}" alt=""><span class="bd">${i + 1}</span></div>
-        <div class="inf"><h3>Tiết mục “${esc(a.title)}”</h3><div class="dp">${esc(a.dept)}</div>
+        <div class="inf"><h3>Tiết mục “${esc(a.title)}”</h3>
           <div class="stars">${[1, 2, 3, 4].map(k => `<button class="st ${k <= n ? 'on' : ''}" data-n="${k}" aria-label="${k} sao">★</button>`).join('')}</div></div>
         <span class="tag">${n ? LABEL[n] : '☆'}</span>
       </article>`;
@@ -98,9 +98,9 @@
     const full = acts.find(a => a.id === w.id) || w;
     $('#medalBig').innerHTML = MEDAL;
     $('#winner').innerHTML = `<span class="rib">QUÁN QUÂN / GIẢI NHẤT</span><i class="sash a"></i><i class="sash b"></i><div class="in"><img src="${full.cover || full.img || avatar(w, idx(w.id))}" alt="">
-      <div class="bt"><h3>Tiết mục “${esc(w.title)}”</h3><div class="dp">${esc(w.dept)}</div>
+      <div class="bt"><h3>Tiết mục “${esc(w.title)}”</h3>
       <div class="sc">${fmt(w.points)} P <small>- 1st PLACE</small></div></div></div>${mdl(1, 'big')}`;
-    $('#others').innerHTML = rest.map(a => `<div class="row">${mdl(a.rank)}<div><h4>Tiết mục “${esc(a.title)}”</h4><p>${esc(a.dept)}</p></div><b>${fmt(a.points)} P</b></div>`).join('');
+    $('#others').innerHTML = rest.map(a => `<div class="row">${mdl(a.rank)}<div><h4>Tiết mục “${esc(a.title)}”</h4></div><b>${fmt(a.points)} P</b></div>`).join('');
     mWin = mWin || Mascot.mount($('#mWin'), { state: 'toast' });
     mRes = mRes || Mascot.mount($('#mRes'), { state: 'party', interactive: false });
     $('#congrats').onclick = () => { mWin.set('crown', { for: 3000, then: 'toast' }); mRes.burst(50, 120, 100, 1.2); };

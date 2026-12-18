@@ -136,7 +136,7 @@ async function api(req, res, url) {
       const b = await readBody(req), title = norm(b.title);
       if (!title) return send(res, 400, { error: 'Vui lòng nhập tên tiết mục' });
       if (db.acts.length >= 20) return send(res, 400, { error: 'Tối đa 20 tiết mục' });
-      db.acts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), dept: norm(b.dept).slice(0, 80) || 'Phòng ban', img: typeof b.img === 'string' ? b.img.slice(0, 4e6) : '' });
+      db.acts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), dept: '', img: typeof b.img === 'string' ? b.img.slice(0, 4e6) : '' });
       save(); return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/acts/delete' && m === 'POST') {
@@ -166,8 +166,8 @@ async function api(req, res, url) {
       const s = stats(), rows = [];
       rows.push(['BÁO CÁO KẾT QUẢ BÌNH CHỌN ' + db.settings.eventName]);
       rows.push(['Tổng lượt bình chọn', s.totalVotes, 'Tỷ lệ tham gia', s.rate + '%']); rows.push([]);
-      rows.push(['Hạng', 'Tiết mục', 'Phòng ban', 'Tổng điểm', 'Sao TB', 'Lượt 4★', 'Lượt 3★', 'Lượt 2★', 'Lượt 1★']);
-      s.acts.forEach(a => rows.push([a.rank, a.title, a.dept, a.points, a.avg, a.counts[4], a.counts[3], a.counts[2], a.counts[1]]));
+      rows.push(['Hạng', 'Tiết mục', 'Tổng điểm', 'Sao TB', 'Lượt 4★', 'Lượt 3★', 'Lượt 2★', 'Lượt 1★']);
+      s.acts.forEach(a => rows.push([a.rank, a.title, a.points, a.avg, a.counts[4], a.counts[3], a.counts[2], a.counts[1]]));
       rows.push([]); rows.push(['STT', 'Họ tên', 'Chức vụ', 'Thời gian', ...db.acts.map(a => 'Sao: ' + a.title)]);
       db.votes.forEach((v, i) => rows.push([i + 1, v.name, v.position, new Date(v.ts).toLocaleString('vi-VN'), ...db.acts.map(a => v.stars[a.id])]));
       const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');

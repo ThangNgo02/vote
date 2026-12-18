@@ -11,7 +11,7 @@
   }
   $('#gateForm').onsubmit = e => { e.preventDefault(); sessionStorage.yep_pin = $('#pin').value.trim(); boot(); };
   const load = async () => { D = await api('/api/admin/summary'); };
-  const signature = () => [D.totalVotes, D.published, D.settings.totalEmployees, D.acts.map(a => a.id + a.points + a.title + a.dept + (a.img || '').length).join(), (D.actsOrder || []).join()].join('|');
+  const signature = () => [D.totalVotes, D.published, D.settings.totalEmployees, D.acts.map(a => a.id + a.points + a.title + (a.img || '').length).join(), (D.actsOrder || []).join()].join('|');
 
   async function tick() {
     const prev = D.totalVotes;
@@ -81,16 +81,11 @@
   const PAGES = {};
   PAGES.dash0 = () => `
     ${hero({ kicker: 'Bảng điều khiển Admin - HCNS', title: 'TỔNG HỢP KẾT QUẢ BÌNH CHỌN YEP 2026', big: `<div class="big"><span id="cnt">${fmt(D.totalVotes)}</span><span class="l">Lượt bình chọn</span></div>` })}
-    <div class="row2">
-      <div class="card"><h3>Thống kê theo phòng ban <select class="sel" id="barSel"><option value="points">Thống kê theo tổng sao</option><option value="avg" ${barMode === 'avg' ? 'selected' : ''}>Thống kê theo sao trung bình</option></select></h3>${barChart()}</div>
-      <div class="card col"><h3>Lượt bình chọn theo giờ</h3>${colChart()}
-        <div class="pop" id="exp"><div class="menu"><a id="xl">📊 Excel (.csv)</a><a id="pdf">📄 PDF (in trang này)</a></div><button class="btn pri" id="expBtn">${ICO_DL} Xuất báo cáo Excel / PDF</button></div></div>
-    </div>
-    <div class="tcard"><table><thead><tr><th>Rank</th><th>Tiết mục</th><th>Phòng ban</th><th>Tổng điểm</th><th>Giải thưởng</th></tr></thead><tbody>
-      ${D.acts.map(a => `<tr><td class="rk">#${a.rank}</td><td><b class="tt">Tiết mục “${esc(a.title)}”</b><small>${esc(a.dept)}</small></td><td>${esc(a.dept.replace(/^Phòng\s+/i, ''))}</td><td class="pts">${fmt(a.points)} điểm</td><td><span class="pill g${a.rank}">${AWARD[a.rank]}</span></td></tr>`).join('')}</tbody></table></div>`;
+    <div class="acts-r" style="margin:16px 0"><div class="pop" id="exp"><div class="menu"><a id="xl">📊 Excel (.csv)</a><a id="pdf">📄 PDF (in trang này)</a></div><button class="btn pri" id="expBtn">${ICO_DL} Xuất báo cáo Excel / PDF</button></div></div>
+    <div class="tcard"><table><thead><tr><th>Rank</th><th>Tiết mục</th><th>Tổng điểm</th><th>Giải thưởng</th></tr></thead><tbody>
+      ${D.acts.map(a => `<tr><td class="rk">#${a.rank}</td><td><b class="tt">Tiết mục “${esc(a.title)}”</b></td><td class="pts">${fmt(a.points)} điểm</td><td><span class="pill g${a.rank}">${AWARD[a.rank]}</span></td></tr>`).join('')}</tbody></table></div>`;
   const AFTER = {};
   AFTER.dash0 = () => {
-    $('#barSel').onchange = e => { barMode = e.target.value; route(); };
     $('#expBtn').onclick = e => { e.stopPropagation(); $('#exp').classList.toggle('open'); };
     document.onclick = () => $('#exp') && $('#exp').classList.remove('open');
     $('#xl').onclick = () => (location.href = '/api/admin/export.csv?pin=' + encodeURIComponent(sessionStorage.yep_pin));
@@ -100,7 +95,7 @@
   /* ---------- Kết quả & vinh danh ---------- */
   PAGES.results = () => {
     const [a1, a2, a3] = D.acts, top = a1;
-    const col = (a, k, c) => a ? `<div class="pc ${c}"><div class="tro" data-k="${k}"></div><div class="blk"><i class="top"></i><b>${a.rank}</b></div><p><span>Tiết mục</span><b>“${esc(a.title)}”</b><span>${esc(a.dept)}</span><em>${fmt(a.points)} Điểm</em></p></div>` : '';
+    const col = (a, k, c) => a ? `<div class="pc ${c}"><div class="tro" data-k="${k}"></div><div class="blk"><i class="top"></i><b>${a.rank}</b></div><p><span>Tiết mục</span><b>“${esc(a.title)}”</b><em>${fmt(a.points)} Điểm</em></p></div>` : '';
     const cf = [[8, 46, 30], [20, 30, -40], [70, 12, 50], [86, 34, -20], [92, 60, 35], [4, 70, 60], [58, 8, -30], [36, 6, 20]].map(([x, y, r]) => `<i class="cf" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)"></i>`).join('');
     return `<div class="row3"><div class="podium"><div class="rays"></div><canvas class="fw"></canvas>${fw('fa', 30, '#9fc6ff')}${fw('fb', 34, '#bcd8ff')}${cf}<div class="pd">${col(a2, 'silver', 'c2')}${col(a1, 'gold', 'c1')}${col(a3, 'bronze', 'c3')}</div></div>
       <div class="card stats"><div><small>Tổng số lượt bình chọn</small><b>${fmt(D.totalVotes)}</b></div><div><small>Tỷ lệ tham gia</small><b>${D.rate}%</b></div><div><small>Tiết mục bình chọn nhiều nhất</small><b class="t">${top && D.totalVotes ? esc(top.title) : '—'}</b></div></div></div>
@@ -114,7 +109,7 @@
       const on = !D.published;
       if (on && !confirm('Công bố kết quả đến toàn bộ nhân viên đã quét QR?\nMàn hình điện thoại sẽ chuyển sang màn vinh danh.')) return;
       if (!on && !confirm('Thu hồi kết quả đã công bố?')) return;
-      await api('/api/admin/settings', { method: 'POST', body: { published: on } }); await load(); route();
+      try { await api('/api/admin/settings', { method: 'POST', body: { published: on } }); await load(); route(); } catch (e) { toast('Không công bố được: ' + (e.message || e.status || 'lỗi kết nối'), 4500); return; }
       toast(on ? '🏆 Đã công bố kết quả đến toàn công ty' : 'Đã thu hồi kết quả');
       if (on) mascots.forEach(m => m.set('cheer', { for: 2500, then: 'idle' }));
     };
@@ -165,19 +160,19 @@
       ok(c.toDataURL('image/jpeg', .85)); }; im.src = r.result; };
     r.readAsDataURL(f);
   });
-  let actDraft = { title: '', dept: '', img: '' };
+  let actDraft = { title: '', img: '' };
   PAGES.acts = () => {
     const locked = D.totalVotes > 0, ids = D.actsOrder || D.acts.map(a => a.id);
     const list = ids.map(id => D.acts.find(a => a.id === id));
     const ph = img => img ? `<img src="${esc(img)}" alt="">` : '<span>＋ Ảnh</span>';
     return `<div class="card acts-mg"><h3>Quản lý tiết mục (${list.length})</h3>
-      <p class="hint">${locked ? '🔒 Đã có ' + fmt(D.totalVotes) + ' phiếu: chỉ sửa được tên, phòng ban, ảnh. Muốn thêm/xoá/đổi thứ tự hãy “Xoá toàn bộ phiếu” ở phần Cài đặt.' : 'Chưa có phiếu: có thể thêm, xoá, đổi thứ tự và sửa tiết mục.'}</p>
+      <p class="hint">${locked ? '🔒 Đã có ' + fmt(D.totalVotes) + ' phiếu: chỉ sửa được tên và ảnh. Muốn thêm/xoá/đổi thứ tự hãy “Xoá toàn bộ phiếu” ở phần Cài đặt.' : 'Chưa có phiếu: có thể thêm, xoá, đổi thứ tự và sửa tiết mục.'}</p>
       ${list.map((a, i) => `<div class="am" data-id="${a.id}"><label class="ph">${ph(a.img)}<input type="file" accept="image/*" hidden></label>
-        <div class="f"><input class="t" data-k="title" value="${esc(a.title)}" placeholder="Tên tiết mục"><input class="t" data-k="dept" value="${esc(a.dept)}" placeholder="Phòng ban"></div>
+        <div class="f"><input class="t" data-k="title" value="${esc(a.title)}" placeholder="Tên tiết mục"></div>
         <div class="b"><button class="btn" data-up ${locked || !i ? 'disabled' : ''}>▲</button><button class="btn" data-dn ${locked || i === list.length - 1 ? 'disabled' : ''}>▼</button>
         <button class="btn pri" data-save>Lưu</button><button class="btn red" data-rm ${locked || list.length <= 1 ? 'disabled' : ''}>Xoá</button></div></div>`).join('')}
       <div class="am new ${locked ? 'off' : ''}"><label class="ph" id="nph">${ph(actDraft.img)}<input type="file" accept="image/*" hidden id="nimg" ${locked ? 'disabled' : ''}></label>
-        <div class="f"><input class="t" id="ntitle" value="${esc(actDraft.title)}" placeholder="Tên tiết mục mới" ${locked ? 'disabled' : ''}><input class="t" id="ndept" value="${esc(actDraft.dept)}" placeholder="Phòng ban" ${locked ? 'disabled' : ''}></div>
+        <div class="f"><input class="t" id="ntitle" value="${esc(actDraft.title)}" placeholder="Tên tiết mục mới" ${locked ? 'disabled' : ''}></div>
         <div class="b"><button class="btn pri" id="nadd" ${locked ? 'disabled' : ''}>＋ Thêm tiết mục</button></div></div></div>`;
   };
   AFTER.acts = () => {
@@ -185,16 +180,16 @@
     $$('.acts-mg .am[data-id]').forEach(row => {
       const id = row.dataset.id, val = k => $(`[data-k="${k}"]`, row).value;
       const fi = $('input[type=file]', row);
-      fi.onchange = async () => { if (!fi.files[0]) return; try { const img = await actImg(fi.files[0]); await act('', { acts: [{ id, title: val('title'), dept: val('dept'), img }] }, '✔ Đã đổi ảnh'); } catch { toast('Không đọc được ảnh'); } };
-      $('[data-save]', row).onclick = () => act('', { acts: [{ id, title: val('title'), dept: val('dept') }] }, '✔ Đã lưu tiết mục');
+      fi.onchange = async () => { if (!fi.files[0]) return; try { const img = await actImg(fi.files[0]); await act('', { acts: [{ id, title: val('title'), img }] }, '✔ Đã đổi ảnh'); } catch { toast('Không đọc được ảnh'); } };
+      $('[data-save]', row).onclick = () => act('', { acts: [{ id, title: val('title') }] }, '✔ Đã lưu tiết mục');
       $('[data-up]', row).onclick = () => act('/move', { id, dir: -1 });
       $('[data-dn]', row).onclick = () => act('/move', { id, dir: 1 });
       $('[data-rm]', row).onclick = () => { if (confirm('Xoá tiết mục “' + val('title') + '”?')) act('/delete', { id }, 'Đã xoá tiết mục'); };
     });
-    const sync = () => { actDraft.title = $('#ntitle').value; actDraft.dept = $('#ndept').value; };
-    $('#ntitle').oninput = $('#ndept').oninput = sync;
+    const sync = () => { actDraft.title = $('#ntitle').value; };
+    $('#ntitle').oninput = sync;
     $('#nimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { actDraft.img = await actImg(f); $('#nph').innerHTML = `<img src="${actDraft.img}" alt=""><input type="file" accept="image/*" hidden id="nimg">`; } catch { toast('Không đọc được ảnh'); } };
-    $('#nadd').onclick = async () => { sync(); if (!actDraft.title.trim()) { toast('Vui lòng nhập tên tiết mục'); return; } if (await act('/add', actDraft, '✔ Đã thêm tiết mục')) { actDraft = { title: '', dept: '', img: '' }; route(); } };
+    $('#nadd').onclick = async () => { sync(); if (!actDraft.title.trim()) { toast('Vui lòng nhập tên tiết mục'); return; } if (await act('/add', actDraft, '✔ Đã thêm tiết mục')) { actDraft = { title: '', img: '' }; route(); } };
   };
 
   /* ---------- gom 1 trang Dashboard ---------- */

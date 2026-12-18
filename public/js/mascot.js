@@ -99,7 +99,7 @@
     };
     const ZERO = V3(0, 0, 0), has = s => Object.keys(P).filter(k => k.startsWith(s));
     // thân tĩnh
-    grp(['Pelvis_shell', 'Torso_shell', 'Chest_blue_panel', 'Chest_core_gold', 'Chest_core_glass', 'Chest_indicator_-1', 'Chest_indicator_1', 'Neck_gold', 'Neck_core', 'Backpack_core', 'Backpack_top', 'Backpack_side_-1', 'Backpack_side_1'], ZERO, model, ZERO);
+    R.torso = grp(['Pelvis_shell', 'Torso_shell', 'Chest_blue_panel', 'Chest_core_gold', 'Chest_core_glass', 'Chest_indicator_-1', 'Chest_indicator_1', 'Neck_gold', 'Neck_core', 'Backpack_core', 'Backpack_top', 'Backpack_side_-1', 'Backpack_side_1'], ZERO, model, ZERO);
     // chân
     R.legs = ['L', 'R'].map(s => { const pv = ctr('Hip_joint_' + s);
       return grp(['Hip_joint_' + s, ...has('Upper_leg_' + s), 'Knee_joint_' + s, ...has('Lower_leg_' + s), ...has('Boot_') .filter(k => k.endsWith('_' + s))], pv, model, ZERO); });
@@ -117,6 +117,11 @@
     // đầu
     const HP = V3(0, 2.05, 0), head = grp(['Head_shell', 'Face_bezel', 'Face_screen', 'Crown_blue'], HP, model, ZERO); R.head = head;
     R.headY = HP.y;
+    // dáng mập mạp, đầu to như ảnh thiết kế
+    R.torso.scale.set(1.22, 1.02, 1.35);
+    R.legs.forEach(l => { l.scale.set(1.6, .92, 1.6); l.position.x *= 1.35; });
+    [R.armL, R.armR].forEach(a => { a.sh.scale.setScalar(1.2); a.sh.position.x *= 1.14; });
+    head.scale.setScalar(1.15);
     // ăng-ten + đèn
     const apv = V3(0, 3.18, 0), ant = grp(['Antenna_stem', 'Antenna_tip'], apv, head, HP); R.antenna = ant;
     R.bulbGlow = new T.Sprite(new T.SpriteMaterial({ map: tex.glowY, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: .9 })); R.bulbGlow.position.copy(ctr('Antenna_tip')).sub(apv); ant.add(R.bulbGlow);

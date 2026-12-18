@@ -179,7 +179,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.5;pointer-even
 .tk li small{letter-spacing:1px;color:#ffc933}
 .row>b em{display:block;font-style:normal;font-size:10.5px;color:#ffc933;font-weight:600;text-align:right;margin-top:1px}
 
-.brand{display:block;height:24px;width:auto;margin:16px 0 -14px;filter:brightness(0) invert(1);opacity:.92;position:relative;z-index:2;align-self:flex-start}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 -14px;position:relative;z-index:2;align-self:stretch;padding:0 2px}.brand img{display:block;height:24px;width:auto;filter:brightness(0) invert(1);opacity:.92}.brand i{display:none}.brand img.mi{height:20px}
 
 /* ===== màn kết quả: khớp thiết kế (vừa 1 màn hình 390x852) ===== */
 #result .top.c{padding-top:20px}
@@ -200,3 +200,35 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;opacity:.5;pointer-even
 .row{min-height:46px;padding:6px 12px}
 #result .spacer{min-height:6px}
 #result .submit-bar{padding-top:8px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+
+/* ===== chữ to hơn (góp ý: chữ nhỏ) ===== */
+.ttl p{font-size:14px}
+.info label{font-size:13.5px}
+.hint{font-size:13.5px}.hint #clear{font-size:14px}
+.act h3{font-size:15.5px;line-height:1.3}
+.act .tag{font-size:12px;min-height:20px}
+.act.mini h3{font-size:14px}
+.winner .dp{font-size:13px}
+.row h4{font-size:14px}.row p{font-size:12px}
+.row>b em{font-size:12px}
+.act .stars{gap:5px}.st{font-size:32px}
+
+/* ===== nền xanh sáng như poster QR ===== */
+body{background:#1550c2}
+body::before{background:
+ radial-gradient(90vw 60vh at 50% 30%,#2f7bef 0,transparent 70%),
+ radial-gradient(60vw 40vh at 100% 0,#3a86f0aa,transparent 70%),
+ linear-gradient(180deg,#1d62d8,#1550c2 55%,#0f3fa6)}
+.card{background:linear-gradient(180deg,rgba(60,130,240,.5),rgba(30,90,205,.5));border-color:rgba(120,185,255,.6);box-shadow:0 6px 22px rgba(0,20,100,.3),inset 0 1px 0 rgba(255,255,255,.18)}
+.info label,.hint,.ttl p{color:#d6e6ff}
+
+/* ===== thẻ quán quân gọn, sáng hơn ===== */
+.winner .sash{display:none}
+.winner{padding:2.5px;box-shadow:0 8px 26px rgba(0,20,100,.35),0 0 22px rgba(255,210,90,.35)}
+.winner .in{background:linear-gradient(180deg,#1f63d6,#1550c2)}
+.winner .in::after{content:"";position:absolute;left:0;right:0;top:calc(168px - 52px);height:52px;background:linear-gradient(180deg,transparent,#1f63d6);pointer-events:none}
+.winner img{height:168px;filter:saturate(1.05) brightness(1.04)}
+.winner .bt{z-index:2;padding:6px 14px 14px}
+.winner h3{font-size:16px}
+.winner .sc{font-size:22px;color:#ffd75e}
+.winner .sc small{font-size:13px;color:#e3efff}
