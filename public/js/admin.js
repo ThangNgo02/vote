@@ -18,7 +18,7 @@
     try { await load(); } catch { return; }
     $('.bell').classList.toggle('on', false);
     const s = signature();
-    if (s !== sig && ['dashboard', 'results', 'scores'].includes(curPage())) {
+    const ae = document.activeElement; if (s !== sig && !(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && page$.contains(ae))) {
       if (D.totalVotes > prev) { $('.bell').classList.add('on'); toast(`🎉 Có ${D.totalVotes - prev} phiếu bình chọn mới`); mascots.forEach(m => m.set('cheer', { for: 1600, then: m.base })); }
       route(true);
     }
@@ -28,7 +28,7 @@
   const curPage = () => (location.hash || '#dashboard').slice(1);
   let mascots = [];
   function route(soft) {
-    const p = curPage(), fn = PAGES[p] || PAGES.dashboard;
+    const p = 'dashboard', fn = PAGES.dashboard;
     $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === (PAGES[p] ? p : 'dashboard')));
     mascots = []; sig = signature();
     page$.innerHTML = fn();
@@ -79,7 +79,7 @@
 
   /* ---------- trang Dashboard ---------- */
   const PAGES = {};
-  PAGES.dashboard = () => `
+  PAGES.dash0 = () => `
     ${hero({ kicker: 'Bảng điều khiển Admin - HCNS', title: 'TỔNG HỢP KẾT QUẢ BÌNH CHỌN YEP 2026', big: `<div class="big"><span id="cnt">${fmt(D.totalVotes)}</span><span class="l">Lượt bình chọn</span></div>` })}
     <div class="row2">
       <div class="card"><h3>Thống kê theo phòng ban <select class="sel" id="barSel"><option value="points">Thống kê theo tổng sao</option><option value="avg" ${barMode === 'avg' ? 'selected' : ''}>Thống kê theo sao trung bình</option></select></h3>${barChart()}</div>
@@ -89,7 +89,7 @@
     <div class="tcard"><table><thead><tr><th>Rank</th><th>Tiết mục</th><th>Phòng ban</th><th>Tổng điểm</th><th>Giải thưởng</th></tr></thead><tbody>
       ${D.acts.map(a => `<tr><td class="rk">#${a.rank}</td><td><b class="tt">Tiết mục “${esc(a.title)}”</b><small>${esc(a.dept)}</small></td><td>${esc(a.dept.replace(/^Phòng\s+/i, ''))}</td><td class="pts">${fmt(a.points)} điểm</td><td><span class="pill g${a.rank}">${AWARD[a.rank]}</span></td></tr>`).join('')}</tbody></table></div>`;
   const AFTER = {};
-  AFTER.dashboard = () => {
+  AFTER.dash0 = () => {
     $('#barSel').onchange = e => { barMode = e.target.value; route(); };
     $('#expBtn').onclick = e => { e.stopPropagation(); $('#exp').classList.toggle('open'); };
     document.onclick = () => $('#exp') && $('#exp').classList.remove('open');
@@ -102,8 +102,7 @@
     const [a1, a2, a3] = D.acts, top = a1;
     const col = (a, k, c) => a ? `<div class="pc ${c}"><div class="tro" data-k="${k}"></div><div class="blk"><i class="top"></i><b>${a.rank}</b></div><p><span>Tiết mục</span><b>“${esc(a.title)}”</b><span>${esc(a.dept)}</span><em>${fmt(a.points)} Điểm</em></p></div>` : '';
     const cf = [[8, 46, 30], [20, 30, -40], [70, 12, 50], [86, 34, -20], [92, 60, 35], [4, 70, 60], [58, 8, -30], [36, 6, 20]].map(([x, y, r]) => `<i class="cf" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)"></i>`).join('');
-    return `${hero({ title: 'TỔNG KẾT &amp; VINH DANH<br>KẾT QUẢ BÌNH CHỌN YEP 2026 - HCNS', cls: 'sm' })}
-    <div class="row3"><div class="podium"><div class="rays"></div><canvas class="fw"></canvas>${fw('fa', 30, '#9fc6ff')}${fw('fb', 34, '#bcd8ff')}${cf}<div class="pd">${col(a2, 'silver', 'c2')}${col(a1, 'gold', 'c1')}${col(a3, 'bronze', 'c3')}</div></div>
+    return `<div class="row3"><div class="podium"><div class="rays"></div><canvas class="fw"></canvas>${fw('fa', 30, '#9fc6ff')}${fw('fb', 34, '#bcd8ff')}${cf}<div class="pd">${col(a2, 'silver', 'c2')}${col(a1, 'gold', 'c1')}${col(a3, 'bronze', 'c3')}</div></div>
       <div class="card stats"><div><small>Tổng số lượt bình chọn</small><b>${fmt(D.totalVotes)}</b></div><div><small>Tỷ lệ tham gia</small><b>${D.rate}%</b></div><div><small>Tiết mục bình chọn nhiều nhất</small><b class="t">${top && D.totalVotes ? esc(top.title) : '—'}</b></div></div></div>
     <div class="acts-r"><button class="btn" id="pdf2">${ICO_FILE} XUẤT BẢNG VINH DANH (PDF/BANNER)</button>
       <button class="btn ${D.published ? 'ok' : 'pri'}" id="pub">${D.published ? '✔ ĐÃ CÔNG BỐ – BẤM ĐỂ THU HỒI' : 'CÔNG BỐ KẾT QUẢ ĐẾN TOÀN CÔNG TY'}</button></div>`;
@@ -143,25 +142,6 @@
     $$('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Xoá phiếu bình chọn này?')) return; await api('/api/admin/delete', { method: 'POST', body: { id: b.dataset.del } }); await load(); route(); });
   };
 
-  /* ---------- Quản lý tiết mục ---------- */
-  PAGES.acts = () => `<div class="card"><h3>Quản lý tiết mục &amp; ảnh đại diện ca sĩ</h3>${D.acts.slice().sort((a, b) => D.acts.findIndex(x => x.id === a.id) - 0).map(a => a).map((a, i) => {
-      const orig = D.acts.indexOf(a);
-      return `<div class="fr" data-id="${a.id}"><img src="${avatar(a, orig)}" alt=""><label class="fl">Tên tiết mục<input class="t" data-k="title" value="${esc(a.title)}"></label><label class="fl">Phòng ban<input class="t" data-k="dept" value="${esc(a.dept)}"></label>
-      <label class="btn" style="cursor:pointer">Đổi ảnh<input type="file" accept="image/*" hidden data-k="img"></label></div>`; }).join('')}
-    <div style="text-align:right;margin-top:14px"><button class="btn pri" id="saveActs">Lưu thay đổi</button></div></div>`;
-  AFTER.acts = () => {
-    const imgs = {};
-    $$('input[type=file]').forEach(f => f.onchange = async () => {
-      const file = f.files[0]; if (!file) return; const id = f.closest('.fr').dataset.id;
-      const url = await new Promise(ok => { const im = new Image(); im.onload = () => { const s = Math.min(1, 480 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .82)); }; im.src = URL.createObjectURL(file); });
-      imgs[id] = url; f.closest('.fr').querySelector('img').src = url;
-    });
-    $('#saveActs').onclick = async () => {
-      const acts = $$('.fr').map(r => ({ id: r.dataset.id, title: $('[data-k=title]', r).value, dept: $('[data-k=dept]', r).value, ...(imgs[r.dataset.id] ? { img: imgs[r.dataset.id] } : {}) }));
-      await api('/api/admin/acts', { method: 'POST', body: { acts } }); await load(); toast('✔ Đã lưu tiết mục');
-    };
-  };
-
   /* ---------- Cài đặt ---------- */
   PAGES.settings = () => `<div class="card set"><h3>Cài đặt chương trình</h3>
     <div class="line"><div><b>Tổng số nhân viên</b><p>Dùng để tính tỷ lệ tham gia</p></div><input class="t" id="emp" type="number" min="1" value="${D.settings.totalEmployees}" style="width:110px"></div>
@@ -175,6 +155,10 @@
     $('#reset').onclick = async () => { if (!confirm('Xoá TOÀN BỘ phiếu bình chọn? Không thể hoàn tác.')) return; await api('/api/admin/reset', { method: 'POST' }); await load(); toast('Đã xoá toàn bộ phiếu'); };
     try { const i = await api('/api/info'); const u = (location.hostname === 'localhost' ? i.urls[0] : location.origin) || location.origin; $('#lnk').innerHTML = `<span class="url">${esc(u)}/</span>`; } catch {}
   };
+
+  /* ---------- gom 1 trang Dashboard ---------- */
+  PAGES.dashboard = () => PAGES.dash0() + '<h2 class="sec">Vinh danh &amp; công bố kết quả</h2>' + PAGES.results() + '<h2 class="sec">Tổng hợp điểm &amp; danh sách bình chọn</h2>' + PAGES.scores() + '<h2 class="sec">Cài đặt</h2>' + PAGES.settings();
+  AFTER.dashboard = () => { AFTER.dash0(); AFTER.results(); AFTER.scores(); AFTER.settings(); };
 
   boot();
 })();
