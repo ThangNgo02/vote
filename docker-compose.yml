@@ -1,0 +1,17 @@
+services:
+  vote:
+    image: node:24-alpine
+    working_dir: /app
+    # run as the host user so data.json is writable (set PUID/PGID in .env if not 1000)
+    user: "${PUID:-1000}:${PGID:-1000}"
+    command: node server.js
+    # nginx is on another server: set BIND_IP in .env to this server's private IP
+    # so the app is not exposed on every interface
+    ports:
+      - "${BIND_IP:-0.0.0.0}:3000:3000"
+    environment:
+      PORT: 3000
+      ADMIN_PIN: ${ADMIN_PIN:-1234}
+    volumes:
+      - .:/app
+    restart: unless-stopped
