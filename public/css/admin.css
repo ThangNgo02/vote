@@ -137,3 +137,5 @@ input.t:focus{border-color:#2f6bff;box-shadow:0 0 0 3px #2f6bff22}
 .acts-mg .f{flex:1;display:flex;gap:10px}.acts-mg .f .t{flex:1;min-width:0}
 .acts-mg .b{display:flex;gap:6px}.acts-mg .btn[disabled]{opacity:.35;pointer-events:none}
 @media(max-width:760px){.acts-mg .am{flex-wrap:wrap}.acts-mg .f{flex-basis:calc(100% - 80px)}.acts-mg .b{flex-basis:100%;justify-content:flex-end}}
+
+.tb-r .bell,.tb-r .usr{display:none!important}
