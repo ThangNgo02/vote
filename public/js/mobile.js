@@ -30,7 +30,6 @@
         <div class="ph"><img class="av" src="${avatar(a, i)}" alt=""><span class="bd">${i + 1}</span></div>
         <div class="inf"><h3>Tiết mục “${esc(a.title)}”</h3>
           <div class="stars">${[1, 2, 3, 4].map(k => `<button class="st ${k <= n ? 'on' : ''}" data-n="${k}" aria-label="${k} sao">★</button>`).join('')}</div></div>
-        <span class="tag">${n ? LABEL[n] : '☆'}</span>
       </article>`;
     }).join('');
     if (bump) { const b = $(`.act[data-id="${bump.id}"] .st[data-n="${bump.n}"]`, box); b && b.classList.add('bump'); $$(`.act[data-id="${bump.id}"] .st.on`, box).forEach((e, j) => { e.style.animationDelay = j * 45 + 'ms'; e.classList.add('bump'); }); }
@@ -43,7 +42,7 @@
     mHero.set('cheer', { for: 1500, then: 'mic' });
     navigator.vibrate && navigator.vibrate(20);
   });
-  $('#clear').onclick = () => { stars = {}; render(); mHero.set('cheer', { for: 1200, then: 'mic' }); };
+
   render();
 
   /* ---------- gửi bình chọn ---------- */

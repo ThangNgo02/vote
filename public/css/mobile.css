@@ -253,3 +253,10 @@ body{min-height:100vh;min-height:100svh}
 /* chữ trên nút căn giữa hẳn */
 .cta{padding:0 12px;text-align:center;display:flex;align-items:center;justify-content:center}
 #others{margin-bottom:46px}
+
+/* không để rớt 1 chữ lẻ xuống dòng */
+.ttl p span{white-space:nowrap}
+.ttl p,.hint,.card p,.tk p{text-wrap:balance}
+
+/* bỏ nhãn mức sao; tên tiết mục dùng hết chiều ngang */
+.act .inf{padding-right:4px}
