@@ -146,3 +146,4 @@ tr.tie{cursor:grab;background:#fffbee}tr.tie.drag{opacity:.45}
 .mv{display:inline-flex;gap:6px;align-items:center;margin-left:10px}.mv i{font-style:normal;font-size:11px;color:#a5771a;font-weight:700}.mv button{border:1px solid #e3d3a6;background:#fff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer}
 tr.tie{user-select:none}tr.tie.drag{pointer-events:none;position:relative;z-index:5}tr.tie.over{background:#ffe9a8}.mv i{touch-action:none;padding:4px 0}
 .bgk{display:block;font-size:11px;font-weight:700;color:#a5771a}
+.am-all{display:flex;justify-content:flex-end;padding-top:14px}.am-all .btn{min-width:160px;justify-content:center}

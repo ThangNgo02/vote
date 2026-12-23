@@ -200,36 +200,37 @@
       ok(c.toDataURL('image/jpeg', .85)); }; im.src = r.result; };
     r.readAsDataURL(f);
   });
-  let actDraft = { title: '', img: '' };
+  // cố định 4 tiết mục: chỉ sửa tên/ảnh, đổi thứ tự. Tên đang gõ được giữ lại khi trang vẽ lại
+  let actDraft = {};
   PAGES.acts = () => {
     const locked = D.totalVotes > 0, ids = D.actsOrder || D.acts.map(a => a.id);
     const list = ids.map(id => D.acts.find(a => a.id === id));
     const ph = img => img ? `<img src="${esc(img)}" alt="">` : '<span>＋ Ảnh</span>';
     return `<div class="card acts-mg"><h3>Quản lý tiết mục (${list.length})</h3>
-      <p class="hint">${locked ? '🔒 Đã có ' + fmt(D.totalVotes) + ' phiếu: chỉ sửa được tên và ảnh. Muốn thêm/xoá/đổi thứ tự hãy “Xoá toàn bộ phiếu” ở phần Cài đặt.' : 'Chưa có phiếu: có thể thêm, xoá, đổi thứ tự và sửa tiết mục.'}</p>
+      <p class="hint">${locked ? '🔒 Đã có ' + fmt(D.totalVotes) + ' phiếu: chỉ sửa được tên và ảnh. Muốn đổi thứ tự hãy “Xoá toàn bộ phiếu” ở phần Cài đặt.' : 'Chưa có phiếu: có thể sửa tên, ảnh và đổi thứ tự.'}</p>
       ${list.map((a, i) => `<div class="am" data-id="${a.id}"><label class="ph">${ph(a.img)}<input type="file" accept="image/*" hidden></label>
-        <div class="f"><input class="t" data-k="title" value="${esc(a.title)}" placeholder="Tên tiết mục"></div>
-        <div class="b"><button class="btn" data-up ${locked || !i ? 'disabled' : ''}>▲</button><button class="btn" data-dn ${locked || i === list.length - 1 ? 'disabled' : ''}>▼</button>
-        <button class="btn pri" data-save>Lưu</button><button class="btn red" data-rm ${locked || list.length <= 1 ? 'disabled' : ''}>Xoá</button></div></div>`).join('')}
-      <div class="am new ${locked ? 'off' : ''}"><label class="ph" id="nph">${ph(actDraft.img)}<input type="file" accept="image/*" hidden id="nimg" ${locked ? 'disabled' : ''}></label>
-        <div class="f"><input class="t" id="ntitle" value="${esc(actDraft.title)}" placeholder="Tên tiết mục mới" ${locked ? 'disabled' : ''}></div>
-        <div class="b"><button class="btn pri" id="nadd" ${locked ? 'disabled' : ''}>＋ Thêm tiết mục</button></div></div></div>`;
+        <div class="f"><input class="t" data-k="title" value="${esc(actDraft[a.id] ?? a.title)}" placeholder="Tên tiết mục"></div>
+        <div class="b"><button class="btn" data-up ${locked || !i ? 'disabled' : ''}>▲</button><button class="btn" data-dn ${locked || i === list.length - 1 ? 'disabled' : ''}>▼</button></div></div>`).join('')}
+      <div class="am-all"><button class="btn pri" id="saveAll">Lưu tất cả</button></div></div>`;
   };
   AFTER.acts = () => {
     const act = async (path, body, msg) => { try { await api('/api/admin/acts' + path, { method: 'POST', body }); await load(); route(); msg && toast(msg); return true; } catch (e) { toast(e.message, 3600); return false; } };
-    $$('.acts-mg .am[data-id]').forEach(row => {
-      const id = row.dataset.id, val = k => $(`[data-k="${k}"]`, row).value;
+    const rows = $$('.acts-mg .am[data-id]');
+    const all = () => rows.map(row => ({ id: row.dataset.id, title: $('[data-k="title"]', row).value }));
+    rows.forEach(row => {
+      const id = row.dataset.id, title = $('[data-k="title"]', row);
+      title.oninput = () => (actDraft[id] = title.value);
       const fi = $('input[type=file]', row);
-      fi.onchange = async () => { if (!fi.files[0]) return; try { const img = await actImg(fi.files[0]); await act('', { acts: [{ id, title: val('title'), img }] }, '✔ Đã đổi ảnh'); } catch { toast('Không đọc được ảnh'); } };
-      $('[data-save]', row).onclick = () => act('', { acts: [{ id, title: val('title') }] }, '✔ Đã lưu tiết mục');
+      fi.onchange = async () => { if (!fi.files[0]) return; try { const img = await actImg(fi.files[0]); await act('', { acts: [{ id, img }] }, '✔ Đã đổi ảnh'); } catch { toast('Không đọc được ảnh'); } };
       $('[data-up]', row).onclick = () => act('/move', { id, dir: -1 });
       $('[data-dn]', row).onclick = () => act('/move', { id, dir: 1 });
-      $('[data-rm]', row).onclick = () => { if (confirm('Xoá tiết mục “' + val('title') + '”?')) act('/delete', { id }, 'Đã xoá tiết mục'); };
     });
-    const sync = () => { actDraft.title = $('#ntitle').value; };
-    $('#ntitle').oninput = sync;
-    $('#nimg').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { actDraft.img = await actImg(f); $('#nph').innerHTML = `<img src="${actDraft.img}" alt=""><input type="file" accept="image/*" hidden id="nimg">`; } catch { toast('Không đọc được ảnh'); } };
-    $('#nadd').onclick = async () => { sync(); if (!actDraft.title.trim()) { toast('Vui lòng nhập tên tiết mục'); return; } if (await act('/add', actDraft, '✔ Đã thêm tiết mục')) { actDraft = { title: '', img: '' }; route(); } };
+    $('#saveAll').onclick = async () => {
+      const acts = all();
+      if (acts.some(a => !a.title.trim())) { toast('Tên tiết mục không được để trống'); return; }
+      const draft = actDraft; actDraft = {};
+      if (!(await act('', { acts }, '✔ Đã lưu tất cả tiết mục'))) actDraft = draft;
+    };
   };
 
   /* ---------- gom 1 trang Dashboard ---------- */

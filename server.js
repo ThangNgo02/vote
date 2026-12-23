@@ -143,21 +143,7 @@ async function api(req, res, url) {
       }
       save(); return send(res, 200, { ok: true });
     }
-    // thêm / xoá / đổi thứ tự: chỉ khi CHƯA có phiếu (tránh lệch dữ liệu)
-    if (p === '/api/admin/acts/add' && m === 'POST') {
-      if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – hãy xoá toàn bộ phiếu trước khi thêm tiết mục' });
-      const b = await readBody(req), title = norm(b.title);
-      if (!title) return send(res, 400, { error: 'Vui lòng nhập tên tiết mục' });
-      if (db.acts.length >= 20) return send(res, 400, { error: 'Tối đa 20 tiết mục' });
-      db.acts.push({ id: 'a' + Date.now().toString(36), title: title.slice(0, 80), dept: '', img: typeof b.img === 'string' ? b.img.slice(0, 4e6) : '' });
-      save(); return send(res, 200, { ok: true });
-    }
-    if (p === '/api/admin/acts/delete' && m === 'POST') {
-      if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – hãy xoá toàn bộ phiếu trước khi xoá tiết mục' });
-      const b = await readBody(req);
-      if (db.acts.length <= 1) return send(res, 400, { error: 'Phải còn ít nhất 1 tiết mục' });
-      db.acts = db.acts.filter(a => a.id !== b.id); save(); return send(res, 200, { ok: true });
-    }
+    // cố định 4 tiết mục (không thêm/xoá); đổi thứ tự chỉ khi CHƯA có phiếu
     if (p === '/api/admin/acts/move' && m === 'POST') {
       if (db.votes.length) return send(res, 409, { error: 'Đã có phiếu bình chọn – không đổi thứ tự được' });
       const b = await readBody(req), i = db.acts.findIndex(a => a.id === b.id), j = i + (b.dir < 0 ? -1 : 1);
