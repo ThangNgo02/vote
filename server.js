@@ -31,8 +31,19 @@ function stats() {
     const a = byId.get(id); if (a && n >= 1 && n <= MAXS) { a.points += n; a.votes++; a.counts[n]++; }
   }
   acts.forEach(a => (a.avg = a.votes ? Math.round(a.points / a.votes * 10) / 10 : 0));
-  acts.sort((x, y) => y.points - x.points || y.avg - x.avg || y.counts[4] - x.counts[4]);
-  acts.forEach((a, i) => (a.rank = i + 1));
+  // bằng điểm: admin kéo thả chọn thứ hạng (chỉ còn hiệu lực khi điểm chưa đổi)
+  const T = db.tie || {}, pos = a => (a.picked ? T[a.id].pos : 99);
+  acts.forEach(a => (a.picked = !!T[a.id] && T[a.id].points === a.points));
+  acts.sort((x, y) => y.points - x.points || pos(x) - pos(y) || y.avg - x.avg || y.counts[4] - x.counts[4]);
+  // điểm công bố phải khác nhau: tiết mục được xếp trên được cộng điểm BGK (tính từ dưới lên, giữ nguyên thứ tự)
+  acts.forEach(a => (a.votePoints = a.points));
+  for (let i = acts.length - 2; i >= 0; i--) {
+    const x = acts[i], y = acts[i + 1];
+    const chosen = x.votePoints === y.votePoints && x.picked && y.picked;
+    if (chosen || (x.votePoints > y.votePoints && x.points <= y.points)) x.points = y.points + 1;
+  }
+  acts.forEach(a => (a.bgk = a.points - a.votePoints));
+  acts.forEach((a, i) => (a.rank = i === 3 ? 3 : i + 1)); // cơ cấu giải: Nhất, Nhì, đồng Ba
   // 8 mốc giờ gần nhất
   const H = 3600e3, end = Math.floor(Date.now() / H) * H, hourly = [];
   for (let i = 7; i >= 0; i--) hourly.push({ t: end - i * H, n: 0 });
@@ -65,6 +76,7 @@ function seed() {
     });
   }
   db.votes = votes.sort((a, b) => a.ts - b.ts);
+  db.tie = {};
   db.settings.published = false;
   save();
 }
@@ -152,6 +164,14 @@ async function api(req, res, url) {
       if (i >= 0 && j >= 0 && j < db.acts.length) [db.acts[i], db.acts[j]] = [db.acts[j], db.acts[i]];
       save(); return send(res, 200, { ok: true });
     }
+    if (p === '/api/admin/tiebreak' && m === 'POST') {
+      const b = await readBody(req), acts = stats().acts;
+      const group = (Array.isArray(b.order) ? b.order : []).map(id => acts.find(a => a.id === id));
+      if (group.length < 2 || group.some(a => !a || a.votePoints !== group[0].votePoints))
+        return send(res, 400, { error: 'Chỉ đổi thứ hạng được giữa các tiết mục bằng điểm' });
+      db.tie = db.tie || {}; group.forEach((a, i) => (db.tie[a.id] = { pos: i, points: a.votePoints }));
+      save(); return send(res, 200, { ok: true });
+    }
     if (p === '/api/admin/settings' && m === 'POST') {
       const b = await readBody(req);
       if (b.totalEmployees > 0) db.settings.totalEmployees = Math.floor(b.totalEmployees);
@@ -159,7 +179,7 @@ async function api(req, res, url) {
       save(); return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/seed' && m === 'POST') { seed(); return send(res, 200, { ok: true }); }
-    if (p === '/api/admin/reset' && m === 'POST') { db.votes = []; db.settings.published = false; save(); return send(res, 200, { ok: true }); }
+    if (p === '/api/admin/reset' && m === 'POST') { db.votes = []; db.tie = {}; db.settings.published = false; save(); return send(res, 200, { ok: true }); }
     if (p === '/api/admin/delete' && m === 'POST') {
       const b = await readBody(req); db.votes = db.votes.filter(v => v.id !== b.id); save(); return send(res, 200, { ok: true });
     }
@@ -167,8 +187,8 @@ async function api(req, res, url) {
       const s = stats(), rows = [];
       rows.push(['BÁO CÁO KẾT QUẢ BÌNH CHỌN ' + db.settings.eventName]);
       rows.push(['Tổng lượt bình chọn', s.totalVotes, 'Tỷ lệ tham gia', s.rate + '%']); rows.push([]);
-      rows.push(['Hạng', 'Tiết mục', 'Tổng điểm', 'Sao TB', 'Lượt 4★', 'Lượt 3★', 'Lượt 2★', 'Lượt 1★']);
-      s.acts.forEach(a => rows.push([a.rank, a.title, a.points, a.avg, a.counts[4], a.counts[3], a.counts[2], a.counts[1]]));
+      rows.push(['Hạng', 'Tiết mục', 'Điểm bình chọn', 'Điểm BGK', 'Tổng điểm', 'Sao TB', 'Lượt 4★', 'Lượt 3★', 'Lượt 2★', 'Lượt 1★']);
+      s.acts.forEach(a => rows.push([a.rank, a.title, a.votePoints, a.bgk, a.points, a.avg, a.counts[4], a.counts[3], a.counts[2], a.counts[1]]));
       rows.push([]); rows.push(['STT', 'Họ tên', 'Chức vụ', 'Thời gian', ...db.acts.map(a => 'Sao: ' + a.title)]);
       db.votes.forEach((v, i) => rows.push([i + 1, v.name, v.position, new Date(v.ts).toLocaleString('vi-VN'), ...db.acts.map(a => v.stars[a.id])]));
       const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
