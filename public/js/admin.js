@@ -75,7 +75,6 @@
     return s + '</svg>';
   }
   const ICO_DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg>';
-  const ICO_FILE = '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
 
   /* ---------- bằng điểm ---------- */
   const tied = a => D.totalVotes > 0 && D.acts.some(b => b !== a && b.votePoints === a.votePoints);
@@ -96,16 +95,13 @@
   const PAGES = {};
   PAGES.dash0 = () => `
     ${hero({ kicker: 'Bảng điều khiển Admin - HCNS', title: 'TỔNG HỢP KẾT QUẢ BÌNH CHỌN YEP 2026', big: `<div class="big"><span id="cnt">${fmt(D.totalVotes)}</span><span class="l">Lượt bình chọn</span></div>` })}
-    <div class="acts-r" style="margin:16px 0"><div class="pop" id="exp"><div class="menu"><a id="xl">📊 Excel (.csv)</a><a id="pdf">📄 PDF (in trang này)</a></div><button class="btn pri" id="expBtn">${ICO_DL} Xuất báo cáo Excel / PDF</button></div></div>
+    <div class="acts-r" style="margin:16px 0"><button class="btn pri" id="xl">${ICO_DL} Xuất báo cáo Excel</button></div>
     ${unresolved() ? `<div class="tie-note"><span>⚠️ Có tiết mục bằng điểm. Kéo thả (hoặc bấm ▲▼) để chọn thứ hạng trước khi công bố; tiết mục xếp trên được cộng điểm BGK.</span><button class="btn" id="tieKeep">Giữ thứ tự này</button></div>` : ''}
     <div class="tcard"><table><thead><tr><th>Rank</th><th>Tiết mục</th><th>Điểm vote</th><th>Điểm công bố</th><th>Giải thưởng</th></tr></thead><tbody>
       ${D.acts.map(a => `<tr${tied(a) ? ` class="tie" data-id="${a.id}"` : ''}><td class="rk">#${a.rank}</td><td><b class="tt">Tiết mục “${esc(a.title)}”</b>${tied(a) ? '<span class="mv"><i title="Kéo để đổi thứ hạng">⠿ Bằng điểm</i><button data-mv="-1">▲</button><button data-mv="1">▼</button></span>' : ''}</td><td class="pts">${fmt(a.votePoints)} điểm</td><td class="pts">${fmt(a.points)} điểm${a.bgk ? `<small class="bgk">+${a.bgk} BGK</small>` : ''}</td><td><span class="pill g${a.rank}">${AWARD[a.rank]}</span></td></tr>`).join('')}</tbody></table></div>`;
   const AFTER = {};
   AFTER.dash0 = () => {
-    $('#expBtn').onclick = e => { e.stopPropagation(); $('#exp').classList.toggle('open'); };
-    document.onclick = () => $('#exp') && $('#exp').classList.remove('open');
     $('#xl').onclick = () => (location.href = '/api/admin/export.csv?pin=' + encodeURIComponent(sessionStorage.yep_pin));
-    $('#pdf').onclick = () => print();
     // kéo bằng pointer events: chạy cả chuột lẫn cảm ứng (HTML5 drag không chạy trên điện thoại)
     $$('tr.tie').forEach(tr => {
       tr.onpointerdown = e => {
@@ -138,12 +134,10 @@
     const cf = [[8, 46, 30], [20, 30, -40], [70, 12, 50], [86, 34, -20], [92, 60, 35], [4, 70, 60], [58, 8, -30], [36, 6, 20]].map(([x, y, r]) => `<i class="cf" style="left:${x}%;top:${y}%;transform:rotate(${r}deg)"></i>`).join('');
     return `<div class="row3"><div class="podium"><div class="rays"></div><canvas class="fw"></canvas>${fw('fa', 30, '#9fc6ff')}${fw('fb', 34, '#bcd8ff')}${cf}<div class="pd${a4 ? ' n4' : ''}">${col(a2, 'silver', 'c2')}${col(a1, 'gold', 'c1')}${col(a3, 'bronze', 'c3')}${col(a4, 'bronze', 'c3')}</div></div>
       <div class="card stats"><div><small>Tổng số lượt bình chọn</small><b>${fmt(D.totalVotes)}</b></div><div><small>Tỷ lệ tham gia</small><b>${D.rate}%</b></div><div><small>Tiết mục bình chọn nhiều nhất</small><b class="t">${top && D.totalVotes ? esc(top.title) : '—'}</b></div></div></div>
-    <div class="acts-r"><button class="btn" id="pdf2">${ICO_FILE} XUẤT BẢNG VINH DANH (PDF/BANNER)</button>
-      <button class="btn ${D.published ? 'ok' : 'pri'}" id="pub">${D.published ? '✔ ĐÃ CÔNG BỐ – BẤM ĐỂ THU HỒI' : 'CÔNG BỐ KẾT QUẢ ĐẾN TOÀN CÔNG TY'}</button></div>`;
+    <div class="acts-r"><button class="btn ${D.published ? 'ok' : 'pri'}" id="pub">${D.published ? '✔ ĐÃ CÔNG BỐ – BẤM ĐỂ THU HỒI' : 'CÔNG BỐ KẾT QUẢ ĐẾN TOÀN CÔNG TY'}</button></div>`;
   };
   AFTER.results = () => {
     $$('.tro').forEach(el => { const k = el.dataset.k; if (window.Trophy3D) Trophy3D.mount(el, k, { crown: k === 'gold' }); else el.innerHTML = trophySVG(k); });
-    $('#pdf2').onclick = () => print();
     $('#pub').onclick = async () => {
       const on = !D.published;
       if (on && unresolved()) { toast('Còn tiết mục bằng điểm – hãy chọn thứ hạng ở bảng xếp hạng trước', 4500); return; }
