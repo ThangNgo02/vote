@@ -23,7 +23,7 @@ trình duyệt → CloudFront (vote-app.tsp.com.vn) → nginx (origin-vote-app.t
    ```
 
 2. Thay `APP_PRIVATE_IP` trong `deploy/nginx.conf`, cài vào nginx, rồi `nginx -t && systemctl reload nginx`.
-3. Máy app: đặt biến `BIND_IP` (IP nội bộ) và `ADMIN_PIN` cho docker compose, rồi `docker compose up -d`.
+3. Máy app: đặt biến `BIND_IP` (IP nội bộ), `APP_PORT` (cổng ngoài, mặc định 3000) và `ADMIN_PIN` cho docker compose, rồi `docker compose up -d`. Cổng trong `deploy/nginx.conf` phải khớp `APP_PORT`.
 
 ## CloudFront
 
