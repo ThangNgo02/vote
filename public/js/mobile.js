@@ -10,15 +10,16 @@
   };
   burstSVG('#fwk', '#9fb8d8'); burstSVG('#fwL', '#7fb4ff', 32); burstSVG('#fwR', '#f2d98a', 32);
 
-  const mHero = Mascot.mount($('#mHero'), { state: 'mic' });
-  const mBtn = Mascot.mount($('#mBtn'), { state: 'idle', interactive: false });
-
   let acts = [], stars = {}, pollT = 0;
   const show = id => { ['vote', 'thanks', 'result'].forEach(v => ($('#' + v).hidden = v !== id)); scrollTo(0, 0); };
   const cfgLoad = async () => { const c = await api('/api/config'); acts = c.acts; return c; };
 
   let cfg;
-  try { cfg = await cfgLoad(); } catch { toast('Không kết nối được máy chủ'); return; }
+  try { cfg = await cfgLoad(); } catch {}
+  // robot 3D nặng nhất trang: tải sau khi đã có danh sách tiết mục
+  const mHero = Mascot.mount($('#mHero'), { state: 'mic' });
+  const mBtn = Mascot.mount($('#mBtn'), { state: 'idle', interactive: false });
+  if (!cfg) { toast('Không kết nối được máy chủ'); return; }
 
   /* ---------- danh sách tiết mục (chấm sao 1–5) ---------- */
   const LABEL = { 4: 'Xuất sắc', 3: 'Rất tốt', 2: 'Khá', 1: 'Cần cố gắng' };
@@ -73,7 +74,7 @@
     mThanks = mThanks || Mascot.mount($('#mThanks'), { state: 'confirm' });
     mThanks.set('cheer', { for: 2200, then: 'confirm' });
     clearInterval(pollT);
-    pollT = setInterval(async () => { try { const c = await cfgLoad(); if (c.published) { clearInterval(pollT); results(); } } catch {} }, 4000);
+    pollT = setInterval(async () => { try { if ((await api('/api/status')).published) { await cfgLoad(); clearInterval(pollT); results(); } } catch {} }, 4000);
   }
 
   /* ---------- vinh danh ---------- */

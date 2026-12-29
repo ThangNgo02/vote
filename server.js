@@ -1,5 +1,5 @@
 // YEP 2026 – Vote server. Không cần cài thư viện: `node server.js`
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), crypto = require('crypto');
 
 const PORT = +process.env.PORT || 3000;
 const PIN = String(process.env.ADMIN_PIN || '1234');
@@ -92,26 +92,68 @@ const readBody = req => new Promise((ok, no) => {
   req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { no(e); } });
 });
 const norm = s => String(s || '').trim().replace(/\s+/g, ' ');
-const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
 const lanUrls = () => Object.values(os.networkInterfaces()).flat()
   .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => `http://${i.address}:${PORT}`);
+
+// ---------- ảnh tiết mục ----------
+// Ảnh tải lên nằm dạng base64 trong data.json; API chỉ trả link để máy khách tải 1 lần rồi cache.
+// Link chứa mã băm nội dung nên đổi ảnh là đổi link.
+const imgCache = new Map(); // id -> { src, url, type, buf }
+function actImage(a) {
+  const c = imgCache.get(a.id); if (c && c.src === a.img) return c;
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/s.exec(a.img || ''); if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64'), v = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 12);
+  const x = { src: a.img, url: `/api/act-img/${encodeURIComponent(a.id)}?v=${v}`, type: m[1], buf };
+  imgCache.set(a.id, x); return x;
+}
+const withImgUrl = a => { const x = actImage(a); return x ? { ...a, img: x.url } : a; };
+
+// ---------- file tĩnh: nén 1 lần rồi giữ trong RAM, trình duyệt cache theo ETag ----------
+const ZIP = new Set(['.html', '.js', '.css', '.svg', '.json', '.glb']);
+const LONG = /^\/(img|models|js\/vendor)\//; // file nặng, ít đổi: không cần hỏi lại server trong 1 giờ
+const fileCache = new Map(); // đường dẫn -> { tag, data: Promise<{ raw, br, gzip }> }
+const zip = (fn, buf, opt) => new Promise((ok, no) => fn(buf, opt, (e, r) => (e ? no(e) : ok(r))));
+async function loadFile(file, ext) {
+  const raw = await fs.promises.readFile(file);
+  if (!ZIP.has(ext)) return { raw };
+  const [br, gzip] = await Promise.all([zip(zlib.brotliCompress, raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }), zip(zlib.gzip, raw, { level: 9 })]);
+  return { raw, br, gzip };
+}
+async function sendFile(req, res, file, urlPath) {
+  const ext = path.extname(file);
+  let c, d;
+  try {
+    const st = await fs.promises.stat(file), tag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+    c = fileCache.get(file);
+    if (!c || c.tag !== tag) { c = { tag, data: loadFile(file, ext) }; fileCache.set(file, c); }
+    d = await c.data;
+  } catch { fileCache.delete(file); return send(res, 404, 'Not found', 'text/plain'); }
+  const head = { 'Cache-Control': LONG.test(urlPath) ? 'public, max-age=3600' : 'no-cache', ETag: c.tag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, head); return res.end(); }
+  const ae = String(req.headers['accept-encoding'] || ''), enc = d.br && /\bbr\b/.test(ae) ? 'br' : d.gzip && /\bgzip\b/.test(ae) ? 'gzip' : '';
+  send(res, 200, enc ? d[enc] : d.raw, MIME[ext] || 'application/octet-stream', enc ? { ...head, 'Content-Encoding': enc } : head);
+}
 
 // ---------- routes ----------
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
   if (p === '/api/config' && m === 'GET') {
-    const s = stats();
-    return send(res, 200, {
-      published: s.published, eventName: db.settings.eventName, totalVotes: s.totalVotes,
-      acts: db.acts.map(a => { const x = s.acts.find(y => y.id === a.id); return { ...a, points: x.points, avg: x.avg, votes: x.votes }; }),
-    });
+    // không trả điểm ở đây: link này công khai kể cả khi chưa công bố
+    return send(res, 200, { published: db.settings.published, eventName: db.settings.eventName, totalVotes: db.votes.length, acts: db.acts.map(withImgUrl) });
+  }
+  // máy đang chờ công bố hỏi mỗi 4 giây nên phải thật nhẹ
+  if (p === '/api/status' && m === 'GET') return send(res, 200, { published: db.settings.published });
+  if (p.startsWith('/api/act-img/') && m === 'GET') {
+    const id = decodeURIComponent(p.slice('/api/act-img/'.length)), a = db.acts.find(x => x.id === id), x = a && actImage(a);
+    if (!x) return send(res, 404, { error: 'not found' });
+    return send(res, 200, x.buf, x.type, { 'Cache-Control': 'public, max-age=86400, immutable' });
   }
   if (p === '/api/mine' && m === 'GET') { const d = String(url.searchParams.get('device') || '').slice(0, 64); return send(res, 200, { voted: !!d && db.votes.some(x => x.device === d) }); }
   if (p === '/api/info') return send(res, 200, { urls: lanUrls(), port: PORT });
   if (p === '/api/results' && m === 'GET') {
     const s = stats();
     if (!s.published) return send(res, 403, { error: 'Kết quả chưa được công bố' });
-    return send(res, 200, { acts: s.acts, totalVotes: s.totalVotes, rate: s.rate });
+    return send(res, 200, { acts: s.acts.map(withImgUrl), totalVotes: s.totalVotes, rate: s.rate });
   }
   if (p === '/api/vote' && m === 'POST') {
     const b = await readBody(req);
@@ -132,8 +174,8 @@ async function api(req, res, url) {
 
   // ----- admin -----
   if (p.startsWith('/api/admin/')) {
-    if (req.headers['x-admin-pin'] !== PIN && url.searchParams.get('pin') !== PIN) return send(res, 401, { error: 'Sai mã PIN' });
-    if (p === '/api/admin/summary') return send(res, 200, { ...stats(), actsOrder: db.acts.map(a => a.id), votes: db.votes.slice().reverse() });
+    if (req.headers['x-admin-pin'] !== PIN) return send(res, 401, { error: 'Sai mã PIN' });
+    if (p === '/api/admin/summary') { const s = stats(); return send(res, 200, { ...s, acts: s.acts.map(withImgUrl), actsOrder: db.acts.map(a => a.id), votes: db.votes.slice().reverse() }); }
     if (p === '/api/admin/acts' && m === 'POST') {
       const b = await readBody(req);
       for (const a of b.acts || []) {
@@ -169,17 +211,6 @@ async function api(req, res, url) {
     if (p === '/api/admin/delete' && m === 'POST') {
       const b = await readBody(req); db.votes = db.votes.filter(v => v.id !== b.id); save(); return send(res, 200, { ok: true });
     }
-    if (p === '/api/admin/export.csv') {
-      const s = stats(), rows = [];
-      rows.push(['BÁO CÁO KẾT QUẢ BÌNH CHỌN ' + db.settings.eventName]);
-      rows.push(['Tổng lượt bình chọn', s.totalVotes, 'Tỷ lệ tham gia', s.rate + '%']); rows.push([]);
-      rows.push(['Hạng', 'Tiết mục', 'Điểm bình chọn', 'Điểm BGK', 'Tổng điểm', 'Sao TB', 'Lượt 4★', 'Lượt 3★', 'Lượt 2★', 'Lượt 1★']);
-      s.acts.forEach(a => rows.push([a.rank, a.title, a.votePoints, a.bgk, a.points, a.avg, a.counts[4], a.counts[3], a.counts[2], a.counts[1]]));
-      rows.push([]); rows.push(['STT', 'Họ tên', 'Chức vụ', 'Thời gian', ...db.acts.map(a => 'Sao: ' + a.title)]);
-      db.votes.forEach((v, i) => rows.push([i + 1, v.name, v.position, new Date(v.ts).toLocaleString('vi-VN'), ...db.acts.map(a => v.stars[a.id])]));
-      const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
-      return send(res, 200, csv, 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="ket-qua-yep-2026.csv"' });
-    }
     return send(res, 404, { error: 'not found' });
   }
   send(res, 404, { error: 'not found' });
@@ -193,10 +224,7 @@ http.createServer(async (req, res) => {
     if (f === '/') f = '/index.html';
     const file = path.normalize(path.join(PUB, f));
     if (!file.startsWith(PUB)) return send(res, 403, 'forbidden', 'text/plain');
-    fs.readFile(file, (err, buf) => {
-      if (err) return send(res, 404, 'Not found', 'text/plain');
-      send(res, 200, buf, MIME[path.extname(file)] || 'application/octet-stream');
-    });
+    return await sendFile(req, res, file, f);
   } catch (e) { send(res, 400, { error: e.message }); }
 }).listen(PORT, '0.0.0.0', () => {
   console.log(`\n  YEP Vote đang chạy:`);
