@@ -128,7 +128,9 @@ async function sendFile(req, res, file, urlPath) {
     if (!c || c.tag !== tag) { c = { tag, data: loadFile(file, ext) }; fileCache.set(file, c); }
     d = await c.data;
   } catch { fileCache.delete(file); return send(res, 404, 'Not found', 'text/plain'); }
-  const head = { 'Cache-Control': LONG.test(urlPath) ? 'public, max-age=3600' : 'no-cache', ETag: c.tag, Vary: 'Accept-Encoding' };
+  // s-maxage: CDN giữ 1 ngày (deploy xong phải invalidate /assets/*); max-age: trình duyệt. HTML không cache ở CDN
+  const cc = !urlPath.startsWith('/assets/') ? 'no-cache' : `public, max-age=${LONG.test(urlPath) ? 3600 : 0}, s-maxage=86400`;
+  const head = { 'Cache-Control': cc, ETag: c.tag, Vary: 'Accept-Encoding' };
   if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, head); return res.end(); }
   const ae = String(req.headers['accept-encoding'] || ''), enc = d.br && /\bbr\b/.test(ae) ? 'br' : d.gzip && /\bgzip\b/.test(ae) ? 'gzip' : '';
   send(res, 200, enc ? d[enc] : d.raw, MIME[ext] || 'application/octet-stream', enc ? { ...head, 'Content-Encoding': enc } : head);
