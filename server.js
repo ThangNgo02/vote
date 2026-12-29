@@ -8,8 +8,8 @@ const PUB = path.join(__dirname, 'public');
 const MAXS = 4; // thang sao 1–4
 
 const DEFAULT_ACTS = [
-  { id: 'a1', title: 'Hành Trình Rực Rỡ', dept: 'Phòng Kinh Doanh', img: '/img/singer1.jpg', cover: '/img/stage.jpg' },
-  { id: 'a2', title: 'Sóng Gió Đêm Đông', dept: 'Phòng Kỹ Thuật', img: '/img/singer2.jpg' },
+  { id: 'a1', title: 'Hành Trình Rực Rỡ', dept: 'Phòng Kinh Doanh', img: '/assets/img/singer1.jpg', cover: '/assets/img/stage.jpg' },
+  { id: 'a2', title: 'Sóng Gió Đêm Đông', dept: 'Phòng Kỹ Thuật', img: '/assets/img/singer2.jpg' },
   { id: 'a3', title: 'Khát Vọng', dept: 'Phòng Nhân Sự', img: '' },
   { id: 'a4', title: 'Xuân Về', dept: 'Phòng Marketing', img: '' },
 ];
@@ -110,7 +110,7 @@ const withImgUrl = a => { const x = actImage(a); return x ? { ...a, img: x.url }
 
 // ---------- file tĩnh: nén 1 lần rồi giữ trong RAM, trình duyệt cache theo ETag ----------
 const ZIP = new Set(['.html', '.js', '.css', '.svg', '.json', '.glb']);
-const LONG = /^\/(img|models|js\/vendor)\//; // file nặng, ít đổi: không cần hỏi lại server trong 1 giờ
+const LONG = /^\/assets\/(img|models|js\/vendor)\//; // file nặng, ít đổi: không cần hỏi lại server trong 1 giờ
 const fileCache = new Map(); // đường dẫn -> { tag, data: Promise<{ raw, br, gzip }> }
 const zip = (fn, buf, opt) => new Promise((ok, no) => fn(buf, opt, (e, r) => (e ? no(e) : ok(r))));
 async function loadFile(file, ext) {
@@ -222,6 +222,7 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     let f = decodeURIComponent(url.pathname);
     if (f === '/') f = '/index.html';
+    if (/^\/(css|img|js|models)\//.test(f)) f = '/assets' + f; // link cũ: trang đang mở sẵn và ảnh mặc định trong data.json
     const file = path.normalize(path.join(PUB, f));
     if (!file.startsWith(PUB)) return send(res, 403, 'forbidden', 'text/plain');
     return await sendFile(req, res, file, f);

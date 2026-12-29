@@ -24,7 +24,7 @@
   function stepSpring(s, dt, k, c) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { s.v += (k * (s.t - s.x) - c * s.v) * h; s.x += s.v * h; } }
 
   /* ---------- tải three.js 1 lần ---------- */
-  const base = (document.currentScript && document.currentScript.src || location.origin + '/js/mascot.js').replace(/[^/]*$/, '');
+  const base = (document.currentScript && document.currentScript.src || location.origin + '/assets/js/mascot.js').replace(/[^/]*$/, '');
   let libP = null;
   function lib() {
     if (!libP) libP = Promise.all([import(base + 'vendor/three.module.js'), import(base + 'vendor/RoomEnvironment.js'), import(base + 'glb.js')]).then(async ([T, R, G]) => ({ T, RoomEnvironment: R.RoomEnvironment, parts: await G.loadGLB(T, new URL('../models/robot.glb', base).href) }));
