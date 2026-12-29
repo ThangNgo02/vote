@@ -1,8 +1,11 @@
 # CloudFront trước nginx + docker compose
 
 ```
-trình duyệt → CloudFront (vote-app.tsp.com.vn) → nginx (origin-vote-app.tsp.com.vn) → app :3000
+trình duyệt → CloudFront (vote-app.tsp.com.vn) → nginx (origin-vote-app.tsp.com.vn) → app 192.168.10.65:3001
 ```
+
+Distribution `vote-app`, ID `E3QRA0KE9W1GBD`, `d2w9z4otsw3zdr.cloudfront.net`, gói Free.
+DNS của `tsp.com.vn` quản lý ở Trí Lực (`ns1.triluc.vn`), không nằm trên AWS.
 
 ## Cache (do `server.js` đặt)
 
@@ -14,37 +17,44 @@ trình duyệt → CloudFront (vote-app.tsp.com.vn) → nginx (origin-vote-app.t
 | HTML | `no-cache` | không | hỏi lại mỗi lần |
 | API còn lại | `no-store` | không | không |
 
-## Chuẩn bị origin
+## Origin
 
-1. DNS: `origin-vote-app.tsp.com.vn` trỏ về máy nginx. Trước khi chuyển DNS, cấp một chứng chỉ gồm cả hai tên để trang hiện tại không bị lỗi:
+1. DNS: `origin-vote-app.tsp.com.vn` trỏ về máy nginx. Trước khi chuyển DNS, cấp một chứng chỉ gồm cả hai tên để trang đang chạy không bị lỗi:
 
    ```sh
    certbot certonly --nginx --cert-name origin-vote-app.tsp.com.vn -d origin-vote-app.tsp.com.vn -d vote-app.tsp.com.vn
    ```
 
-2. Thay `APP_PRIVATE_IP` trong `deploy/nginx.conf`, cài vào nginx, rồi `nginx -t && systemctl reload nginx`.
-3. Máy app: đặt biến `BIND_IP` (IP nội bộ), `APP_PORT` (cổng ngoài, mặc định 3000) và `ADMIN_PIN` cho docker compose, rồi `docker compose up -d`. Cổng trong `deploy/nginx.conf` phải khớp `APP_PORT`.
+2. Cấu hình nginx theo `deploy/nginx.conf`, rồi `nginx -t && systemctl reload nginx`.
+3. Máy app: đặt biến `BIND_IP` (IP nội bộ), `APP_PORT` (cổng ngoài, mặc định 3000) và `ADMIN_PIN` (không dùng giá trị mặc định) cho docker compose, rồi `docker compose up -d`.
 
 ## CloudFront
 
-- Chứng chỉ cho `vote-app.tsp.com.vn` tạo trong ACM ở **us-east-1**; thêm tên này làm Alternate domain name.
+- Chứng chỉ cho `vote-app.tsp.com.vn` tạo trong ACM ở **us-east-1**, xác thực bằng DNS; giữ bản ghi CNAME xác thực để ACM tự gia hạn.
+- Alternate domain name: `vote-app.tsp.com.vn`.
 - Origin: `origin-vote-app.tsp.com.vn`, **HTTPS only**.
-- Price class: phải gồm châu Á (Price Class 200 hoặc All).
-- Tạo một cache policy `vote-static`: TTL min 0, default 86400, max 31536000; query string **All**; header và cookie **None**; bật Gzip và Brotli.
 
 | Behavior | Cache policy | Origin request policy | Methods |
 |---|---|---|---|
-| `/assets/*` | `vote-static` | không | GET, HEAD |
-| `/api/act-img/*` | `vote-static` | không | GET, HEAD |
+| `/assets/*` | `UseOriginCacheControlHeaders-QueryStrings` | không | GET, HEAD |
+| `/api/act-img/*` | `UseOriginCacheControlHeaders-QueryStrings` | không | GET, HEAD |
 | Default `*` | `CachingDisabled` | `AllViewer` | tất cả (có POST) |
 
 Mọi behavior: Viewer protocol policy = **Redirect HTTP to HTTPS**, Compress = Yes.
 
-`AllViewer` chuyển cả `Host` và `x-admin-pin` về origin; thiếu nó thì trang admin báo sai PIN.
+`AllViewer` chuyển query string và `x-admin-pin` về origin; thiếu nó thì trang admin báo sai PIN.
 
-Cuối cùng trỏ DNS `vote-app.tsp.com.vn` (CNAME/ALIAS) về `dxxxx.cloudfront.net`.
+### WAF
 
-Sau khi DNS đã sang CloudFront, Let's Encrypt không xác thực được `vote-app.tsp.com.vn` trên nginx nữa và việc gia hạn sẽ lỗi. Cấp lại chứng chỉ chỉ với tên origin, rồi xoá chứng chỉ cũ của `vote-app.tsp.com.vn` nếu còn:
+Core protections chặn body lớn hơn 8 KB, nên admin tải ảnh tiết mục bị `403`. Trong web ACL `CreatedByCloudFront-…` (dùng WAF console mới, phạm vi CloudFront): rule group `AWSManagedRulesCommonRuleSet` → rule `SizeRestrictions_BODY` → đổi action thành **Count**.
+
+Không bật rate limiting: mọi người trong sự kiện dùng chung một IP Wi-Fi.
+
+## DNS
+
+Bản ghi `vote-app`: `CNAME d2w9z4otsw3zdr.cloudfront.net`. Quay về server trực tiếp: đổi lại `A 115.79.214.242`.
+
+Khi không cần quay về nữa (sau sự kiện), cấp lại chứng chỉ chỉ với tên origin, vì Let's Encrypt khó gia hạn tên đã trỏ sang CloudFront, và bỏ tên `cloudfront.net` khỏi `server_name`:
 
 ```sh
 certbot certonly --nginx --cert-name origin-vote-app.tsp.com.vn -d origin-vote-app.tsp.com.vn
@@ -54,10 +64,10 @@ certbot certonly --nginx --cert-name origin-vote-app.tsp.com.vn -d origin-vote-a
 
 ```sh
 git pull && docker compose restart vote
-aws cloudfront create-invalidation --distribution-id DISTRIBUTION_ID --paths "/assets/*"
+aws cloudfront create-invalidation --distribution-id E3QRA0KE9W1GBD --paths "/assets/*"
 ```
 
-Bỏ bước invalidation thì CDN còn phát JS/CSS cũ tối đa 1 ngày.
+Không có AWS CLI thì vào distribution → **Invalidations** → **Create invalidation** → `/assets/*`. Bỏ bước này thì CDN còn phát JS/CSS cũ tối đa 1 ngày.
 
 ## Kiểm tra
 
